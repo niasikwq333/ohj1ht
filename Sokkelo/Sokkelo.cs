@@ -1,12 +1,11 @@
-using System;
 using Jypeli;
 using Jypeli.Controls;
 
 /// @author Jegor Zadorozhnyi
 /// @version 17.11.2026
 /// <summary>
-/// Sokkelon salaisuus -peli. Ensimmäisessä vaiheessa piirretään sokkelo
-/// ja pelaaja voi liikkua käytävissä.
+/// Sokkelon salaisuus -peli. Pelaaja liikkuu sokkelossa nuolinäppäimillä
+/// tai WASD-näppäimillä.
 /// </summary>
 public class Sokkelo : Game
 {
@@ -16,27 +15,27 @@ public class Sokkelo : Game
     private const int RuudunKoko = 40;
 
     /// <summary>
-    /// Pelaajahahmon koko pikseleinä.
+    /// Pelaajan koko pikseleinä.
     /// </summary>
     private const int HahmonKoko = 30;
 
     /// <summary>
-    /// Lattiaruudun reunan paksuus pikseleinä.
+    /// Lattian reunan paksuus pikseleinä.
     /// </summary>
     private const int LattianRako = 2;
 
     /// <summary>
-    /// Merkki, joka tarkoittaa seinää kartassa.
+    /// Seinän merkki kartassa.
     /// </summary>
     private const char SeinaMerkki = '#';
 
     /// <summary>
-    /// Merkki, joka tarkoittaa pelaajan aloitusruutua kartassa.
+    /// Pelaajan merkki kartassa.
     /// </summary>
     private const char PelaajaMerkki = 'P';
 
     /// <summary>
-    /// Ensimmäisen tason kartta riveinä.
+    /// Pelin kartta riveinä.
     /// </summary>
     private static readonly string[] KarttaRivit =
     {
@@ -59,17 +58,17 @@ public class Sokkelo : Game
     private char[,] kartta;
 
     /// <summary>
-    /// Pelaajan olio.
+    /// Pelaaja.
     /// </summary>
     private GameObject pelaaja;
 
     /// <summary>
-    /// Pelaajan nykyinen rivi kartalla.
+    /// Pelaajan rivi kartalla.
     /// </summary>
     private int pelaajaRivi;
 
     /// <summary>
-    /// Pelaajan nykyinen sarake kartalla.
+    /// Pelaajan sarake kartalla.
     /// </summary>
     private int pelaajaSarake;
 
@@ -89,9 +88,9 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Muuttaa kartan merkkijonot kaksiulotteiseksi char-taulukoksi.
+    /// Lukee kartan kaksiulotteiseen taulukkoon.
     /// </summary>
-    /// <returns>Kartta kaksiulotteisena taulukkona.</returns>
+    /// <returns>Kartta taulukkona.</returns>
     private char[,] LueKartta()
     {
         char[,] tulos = new char[KarttaRivit.Length, KarttaRivit[0].Length];
@@ -133,10 +132,10 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Luo yhden näkyvän ruudun kartalle.
+    /// Luo yhden ruudun kartalle.
     /// </summary>
-    /// <param name="sijainti">Ruudun sijainti pelimaailmassa.</param>
-    /// <param name="koko">Ruudun koko pikseleinä.</param>
+    /// <param name="sijainti">Ruudun paikka.</param>
+    /// <param name="koko">Ruudun koko.</param>
     /// <param name="vari">Ruudun väri.</param>
     private void LuoRuutu(Vector sijainti, double koko, Color vari)
     {
@@ -148,7 +147,7 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Etsii pelaajan aloitusruudun kartalta ja luo pelaajan.
+    /// Luo pelaajan ja asettaa sen aloitusruutuun.
     /// </summary>
     private void LuoPelaaja()
     {
@@ -172,11 +171,11 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Laskee ruudun sijainnin pelimaailmassa.
+    /// Laskee, mihin kohtaan ruutu piirretään.
     /// </summary>
-    /// <param name="rivi">Ruudun rivinumero.</param>
-    /// <param name="sarake">Ruudun sarakenumero.</param>
-    /// <returns>Ruudun sijainti pelimaailmassa.</returns>
+    /// <param name="rivi">Ruudun rivi.</param>
+    /// <param name="sarake">Ruudun sarake.</param>
+    /// <returns>Ruudun paikka.</returns>
     private Vector RuudunSijainti(int rivi, int sarake)
     {
         double alkuX = -(kartta.GetLength(1) - 1) * RuudunKoko / 2.0;
@@ -187,11 +186,11 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Tarkistaa, onko annettu ruutu seinä tai kartan ulkopuolella.
+    /// Kertoo, onko ruudussa seinä tai onko ruutu kartan ulkopuolella.
     /// </summary>
-    /// <param name="rivi">Tarkistettava rivinumero.</param>
-    /// <param name="sarake">Tarkistettava sarakenumero.</param>
-    /// <returns>true, jos ruutuun ei voi liikkua.</returns>
+    /// <param name="rivi">Ruudun rivi.</param>
+    /// <param name="sarake">Ruudun sarake.</param>
+    /// <returns>true, jos ruutuun ei voi mennä.</returns>
     private bool OnkoSeina(int rivi, int sarake)
     {
         if (rivi < 0 || rivi >= kartta.GetLength(0))
@@ -209,13 +208,13 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Siirtää pelaajaa yhden ruudun annettuun suuntaan, jos ruutu on vapaa.
+    /// Liikuttaa pelaajaa yhden ruudun, jos edessä ei ole seinää.
     /// </summary>
-    /// <param name="suunta">Liikkumissuunta yksikkövektorina.</param>
+    /// <param name="suunta">Liikkumissuunta.</param>
     private void LiikutaPelaajaa(Vector suunta)
     {
-        int uusiRivi = pelaajaRivi - (int)Math.Round(suunta.Y);
-        int uusiSarake = pelaajaSarake + (int)Math.Round(suunta.X);
+        int uusiRivi = pelaajaRivi - (int)suunta.Y;
+        int uusiSarake = pelaajaSarake + (int)suunta.X;
 
         if (OnkoSeina(uusiRivi, uusiSarake))
         {
@@ -229,7 +228,7 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Rekisteröi näppäimistökuuntelijat.
+    /// Kytkee näppäimet toimimaan.
     /// </summary>
     private void RekisteroiOhjaimet()
     {
