@@ -36,16 +36,6 @@ public class Sokkelo : Game
     private const int UloskaynninReuna = 6;
 
     /// <summary>
-    /// Otsikon paikka ruudulla.
-    /// </summary>
-    private const double OtsikonKorkeus = 265;
-
-    /// <summary>
-    /// Avainlaskurin paikka ruudulla.
-    /// </summary>
-    private const double AvainNaytonKorkeus = 235;
-
-    /// <summary>
     /// Lattian reunan paksuus pikseleinä.
     /// </summary>
     private const int LattianRako = 2;
@@ -119,16 +109,6 @@ public class Sokkelo : Game
     private bool uloskayntiAuki;
 
     /// <summary>
-    /// Pelin otsikko.
-    /// </summary>
-    private Label otsikkoNaytto;
-
-    /// <summary>
-    /// Avainten laskuri.
-    /// </summary>
-    private Label avainNaytto;
-
-    /// <summary>
     /// Uloskäynnin teksti.
     /// </summary>
     private Label ulosNaytto;
@@ -168,7 +148,6 @@ public class Sokkelo : Game
 
         LuoKentta();
         LuoPelaaja();
-        LuoNaytot();
         RekisteroiOhjaimet();
 
         MessageDisplay.Add("Kerää " + AvaintenMaara + " avainta ja mene uloskäyntiin!");
@@ -313,39 +292,6 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Luo otsikon ja avainlaskurin.
-    /// </summary>
-    private void LuoNaytot()
-    {
-        otsikkoNaytto = new Label();
-        otsikkoNaytto.Text = "SOKKELON SALAISUUS";
-        otsikkoNaytto.Position = new Vector(
-            -kartta.GetLength(1) * RuudunKoko / 2.0,
-            OtsikonKorkeus);
-        otsikkoNaytto.TextColor = Color.White;
-        Add(otsikkoNaytto);
-
-        avainNaytto = new Label();
-        avainNaytto.Position = new Vector(
-            -kartta.GetLength(1) * RuudunKoko / 2.0,
-            AvainNaytonKorkeus);
-        avainNaytto.TextColor = Color.Yellow;
-        Add(avainNaytto);
-
-        PaivitaAvainNaytto();
-    }
-
-
-    /// <summary>
-    /// Päivittää avainlaskurin tekstin.
-    /// </summary>
-    private void PaivitaAvainNaytto()
-    {
-        avainNaytto.Text = "Avaimet: " + (AvaintenMaara - avaimet.Count) + "/" + AvaintenMaara;
-    }
-
-
-    /// <summary>
     /// Laskee, mihin kohtaan ruutu piirretään.
     /// </summary>
     /// <param name="rivi">Ruudun rivi.</param>
@@ -395,7 +341,6 @@ public class Sokkelo : Game
                 avaimet.RemoveAt(i);
 
                 MessageDisplay.Add("Avain kerätty! Avaimia jäljellä: " + avaimet.Count);
-                PaivitaAvainNaytto();
             }
         }
     }
