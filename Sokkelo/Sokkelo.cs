@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using Jypeli;
 using Jypeli.Controls;
+using Jypeli.Widgets;
 
 /// @author Jegor Zadorozhnyi
 /// @version 26.11.2026
@@ -28,6 +29,21 @@ public class Sokkelo : Game
     /// Uloskäynnin koko pikseleinä.
     /// </summary>
     private const int UloskaynninKoko = 30;
+
+    /// <summary>
+    /// Uloskäynnin valkoisen reunuksen paksuus pikseleinä.
+    /// </summary>
+    private const int UloskaynninReuna = 6;
+
+    /// <summary>
+    /// Otsikon paikka ruudulla.
+    /// </summary>
+    private const double OtsikonKorkeus = 265;
+
+    /// <summary>
+    /// Avainlaskurin paikka ruudulla.
+    /// </summary>
+    private const double AvainNaytonKorkeus = 235;
 
     /// <summary>
     /// Lattian reunan paksuus pikseleinä.
@@ -103,6 +119,21 @@ public class Sokkelo : Game
     private bool uloskayntiAuki;
 
     /// <summary>
+    /// Pelin otsikko.
+    /// </summary>
+    private Label otsikkoNaytto;
+
+    /// <summary>
+    /// Avainten laskuri.
+    /// </summary>
+    private Label avainNaytto;
+
+    /// <summary>
+    /// Uloskäynnin teksti.
+    /// </summary>
+    private Label ulosNaytto;
+
+    /// <summary>
     /// Pelaajan rivi kartalla.
     /// </summary>
     private int pelaajaRivi;
@@ -137,6 +168,7 @@ public class Sokkelo : Game
 
         LuoKentta();
         LuoPelaaja();
+        LuoNaytot();
         RekisteroiOhjaimet();
 
         MessageDisplay.Add("Kerää " + AvaintenMaara + " avainta ja mene uloskäyntiin!");
@@ -233,10 +265,26 @@ public class Sokkelo : Game
     /// <param name="sijainti">Uloskäynnin paikka.</param>
     private void LuoUloskaynti(Vector sijainti)
     {
+        GameObject reuna = new GameObject(
+            UloskaynninKoko + UloskaynninReuna,
+            UloskaynninKoko + UloskaynninReuna,
+            Shape.Rectangle);
+        reuna.Position = sijainti;
+        reuna.Color = Color.White;
+        Add(reuna);
+
         uloskaynti = new GameObject(UloskaynninKoko, UloskaynninKoko, Shape.Rectangle);
         uloskaynti.Position = sijainti;
         uloskaynti.Color = Color.DarkRed;
         Add(uloskaynti);
+
+        ulosNaytto = new Label();
+        ulosNaytto.Text = "Kiinni";
+        ulosNaytto.Position = new Vector(
+            sijainti.X - UloskaynninKoko / 2.0,
+            sijainti.Y - UloskaynninKoko);
+        ulosNaytto.TextColor = Color.White;
+        Add(ulosNaytto);
     }
 
 
@@ -261,6 +309,39 @@ public class Sokkelo : Game
         pelaaja.Position = RuudunSijainti(pelaajaRivi, pelaajaSarake);
         pelaaja.Color = Color.Blue;
         Add(pelaaja);
+    }
+
+
+    /// <summary>
+    /// Luo otsikon ja avainlaskurin.
+    /// </summary>
+    private void LuoNaytot()
+    {
+        otsikkoNaytto = new Label();
+        otsikkoNaytto.Text = "SOKKELON SALAISUUS";
+        otsikkoNaytto.Position = new Vector(
+            -kartta.GetLength(1) * RuudunKoko / 2.0,
+            OtsikonKorkeus);
+        otsikkoNaytto.TextColor = Color.White;
+        Add(otsikkoNaytto);
+
+        avainNaytto = new Label();
+        avainNaytto.Position = new Vector(
+            -kartta.GetLength(1) * RuudunKoko / 2.0,
+            AvainNaytonKorkeus);
+        avainNaytto.TextColor = Color.Yellow;
+        Add(avainNaytto);
+
+        PaivitaAvainNaytto();
+    }
+
+
+    /// <summary>
+    /// Päivittää avainlaskurin tekstin.
+    /// </summary>
+    private void PaivitaAvainNaytto()
+    {
+        avainNaytto.Text = "Avaimet: " + (AvaintenMaara - avaimet.Count) + "/" + AvaintenMaara;
     }
 
 
@@ -314,6 +395,7 @@ public class Sokkelo : Game
                 avaimet.RemoveAt(i);
 
                 MessageDisplay.Add("Avain kerätty! Avaimia jäljellä: " + avaimet.Count);
+                PaivitaAvainNaytto();
             }
         }
     }
@@ -328,6 +410,8 @@ public class Sokkelo : Game
         {
             uloskayntiAuki = true;
             uloskaynti.Color = Color.Green;
+            ulosNaytto.Text = "Ulos";
+            ulosNaytto.TextColor = Color.Green;
             MessageDisplay.Add("Uloskäynti avautui!");
         }
     }
