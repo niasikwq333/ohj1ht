@@ -31,7 +31,7 @@ Pelin tavoitteet:
 - kerää pisteitä jäljellä olevalla ajalla
 
 Peli päättyy voittoon, kun kaikki avaimet on kerätty ja pelaaja pääsee ulos.
-Peli päättyy häviöön, jos elämät tai aika loppuvat.
+Pelaajalla on yksi elämä. Pelaaja häviää, jos varjo osuu häneen tai aika loppuu.
 
 ## Hahmotelma pelistä
 
@@ -54,7 +54,7 @@ Peli päättyy häviöön, jos elämät tai aika loppuvat.
 | Pelaaja | Liikkuu ja kerää avaimet | Kerää avaimet ja menee ulos |
 | Seinä | Estää liikkumisen | Rajaa käytävät |
 | Avain | Kerättävä esine | Avaimet avaavat uloskäynnin |
-| Varjo | Liikkuu kohti pelaajaa | Vie pelaajalta elämän |
+| Varjo | Liikkuu kohti pelaajaa | Pelaaja häviää heti, kun varjo osuu häneen |
 | Uloskäynti | Lopettaa tason | Aukeaa, kun avaimet on kerätty |
 | Ajastin | Mittaa aikaa | Ajan loppuessa peli päättyy |
 | Pistelaskuri | Laskee pisteet | Näytetään tason lopussa |
@@ -75,7 +75,8 @@ Viikko 2:
 Viikko 3:
 
 - lisään varjon liikkumisen
-- lisään elämät, ajastimen ja pisteet
+- tarkistan, osuuko varjo pelaajaan, ja lopetan pelin, jos se osuu
+- lisään ajastimen ja pisteet
 - teen toisen ja kolmannen tason
 
 Viikko 4:
