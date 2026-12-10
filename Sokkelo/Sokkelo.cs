@@ -1,10 +1,11 @@
+using System;
 using System.Collections.Generic;
 using Jypeli;
 using Jypeli.Controls;
 using Jypeli.Widgets;
 
 /// @author Jegor Zadorozhnyi
-/// @version 26.11.2026
+/// @version 10.12.2026
 /// <summary>
 /// Sokkelon salaisuus -peli. Pelaaja kerää avaimia ja pyrkii uloskäyntiin.
 /// </summary>
@@ -36,6 +37,11 @@ public class Sokkelo : Game
     private const int UloskaynninReuna = 6;
 
     /// <summary>
+    /// Varjon koko pikseleinä.
+    /// </summary>
+    private const int VarjonKoko = 30;
+
+    /// <summary>
     /// Lattian reunan paksuus pikseleinä.
     /// </summary>
     private const int LattianRako = 2;
@@ -44,6 +50,11 @@ public class Sokkelo : Game
     /// Kuinka monta avainta kartalla on.
     /// </summary>
     private const int AvaintenMaara = 3;
+
+    /// <summary>
+    /// Kuinka nopeasti varjo liikkuu sekunneissa.
+    /// </summary>
+    private const double VarjonNopeus = 0.8;
 
     /// <summary>
     /// Seinän merkki kartassa.
@@ -66,6 +77,11 @@ public class Sokkelo : Game
     private const char UloskayntiMerkki = 'X';
 
     /// <summary>
+    /// Varjon merkki kartassa.
+    /// </summary>
+    private const char VarjoMerkki = 'V';
+
+    /// <summary>
     /// Pelin kartta riveinä.
     /// </summary>
     private static readonly string[] KarttaRivit =
@@ -75,7 +91,7 @@ public class Sokkelo : Game
         "#.###.#.#####.#",
         "#.#...#.....#.#",
         "#.#.#####.#.#.#",
-        "#...#..K..#...#",
+        "#V..#..K..#...#",
         "###.#.#####.#.#",
         "#...#...K.#...#",
         "#.#####.#.###.#",
@@ -123,6 +139,31 @@ public class Sokkelo : Game
     /// </summary>
     private int pelaajaSarake;
 
+    /// <summary>
+    /// Varjo.
+    /// </summary>
+    private GameObject varjo;
+
+    /// <summary>
+    /// Varjon rivi kartalla.
+    /// </summary>
+    private int varjoRivi;
+
+    /// <summary>
+    /// Varjon sarake kartalla.
+    /// </summary>
+    private int varjoSarake;
+
+    /// <summary>
+    /// Varjon ajastin.
+    /// </summary>
+    private Timer varjoAjastin;
+
+    /// <summary>
+    /// Onko peli päättynyt.
+    /// </summary>
+    private bool peliPaattynyt;
+
 
     /// <summary>
     /// Käynnistää pelin.
@@ -140,15 +181,27 @@ public class Sokkelo : Game
     {
         ClearAll();
 
+        if (varjoAjastin != null)
+        {
+            varjoAjastin.Stop();
+        }
+
         kartta = LueKartta();
         avaimet = new List<GameObject>();
         uloskayntiAuki = false;
+        peliPaattynyt = false;
 
         Level.BackgroundColor = Color.Black;
 
         LuoKentta();
         LuoPelaaja();
+        LuoVarjo();
         RekisteroiOhjaimet();
+
+        varjoAjastin = new Timer();
+        varjoAjastin.Interval = VarjonNopeus;
+        varjoAjastin.Timeout += LiikutaVarjoa;
+        varjoAjastin.Start();
 
         MessageDisplay.Add("Kerää " + AvaintenMaara + " avainta ja mene uloskäyntiin!");
     }
@@ -292,6 +345,30 @@ public class Sokkelo : Game
 
 
     /// <summary>
+    /// Luo varjon ja asettaa sen aloitusruutuun.
+    /// </summary>
+    private void LuoVarjo()
+    {
+        for (int rivi = 0; rivi < kartta.GetLength(0); rivi++)
+        {
+            for (int sarake = 0; sarake < kartta.GetLength(1); sarake++)
+            {
+                if (kartta[rivi, sarake] == VarjoMerkki)
+                {
+                    varjoRivi = rivi;
+                    varjoSarake = sarake;
+                }
+            }
+        }
+
+        varjo = new GameObject(VarjonKoko, VarjonKoko, Shape.Circle);
+        varjo.Position = RuudunSijainti(varjoRivi, varjoSarake);
+        varjo.Color = Color.Purple;
+        Add(varjo);
+    }
+
+
+    /// <summary>
     /// Laskee, mihin kohtaan ruutu piirretään.
     /// </summary>
     /// <param name="rivi">Ruudun rivi.</param>
@@ -381,11 +458,149 @@ public class Sokkelo : Game
 
 
     /// <summary>
+    /// Tarkistaa, osuuko varjo pelaajaan.
+    /// </summary>
+    private void TarkistaVarjo()
+    {
+        if (varjoRivi == pelaajaRivi && varjoSarake == pelaajaSarake)
+        {
+            varjoAjastin.Stop();
+            peliPaattynyt = true;
+
+            Label havioNaytto = new Label("Hävisit!");
+            havioNaytto.TextColor = Color.White;
+            havioNaytto.Color = Color.Black;
+            Add(havioNaytto);
+        }
+    }
+
+
+    /// <summary>
+    /// Liikuttaa varjoa yhden ruudun kohti pelaajaa.
+    /// </summary>
+    private void LiikutaVarjoa()
+    {
+        int[,] etaisyys = LaskeEtaisyydetPelaajaan();
+
+        int[] riviMuutokset = { -1, 1, 0, 0 };
+        int[] sarakeMuutokset = { 0, 0, -1, 1 };
+
+        int parasRivi = varjoRivi;
+        int parasSarake = varjoSarake;
+        int parasEtaisyys = 100000;
+
+        for (int i = 0; i < riviMuutokset.Length; i++)
+        {
+            int rivi = varjoRivi + riviMuutokset[i];
+            int sarake = varjoSarake + sarakeMuutokset[i];
+
+            if (OnkoSeina(rivi, sarake))
+            {
+                continue;
+            }
+
+            int matka = etaisyys[rivi, sarake];
+            if (matka >= 0 && matka < parasEtaisyys)
+            {
+                parasEtaisyys = matka;
+                parasRivi = rivi;
+                parasSarake = sarake;
+            }
+        }
+
+        if (parasRivi == varjoRivi && parasSarake == varjoSarake)
+        {
+            return;
+        }
+
+        varjoRivi = parasRivi;
+        varjoSarake = parasSarake;
+        varjo.Position = RuudunSijainti(varjoRivi, varjoSarake);
+
+        TarkistaVarjo();
+    }
+
+
+    /// <summary>
+    /// Laskee etäisyydet pelaajasta jokaiseen ruutuun.
+    /// </summary>
+    /// <returns>Taulukko, jossa on etäisyydet.</returns>
+    private int[,] LaskeEtaisyydetPelaajaan()
+    {
+        int[,] etaisyys = new int[kartta.GetLength(0), kartta.GetLength(1)];
+
+        for (int rivi = 0; rivi < kartta.GetLength(0); rivi++)
+        {
+            for (int sarake = 0; sarake < kartta.GetLength(1); sarake++)
+            {
+                etaisyys[rivi, sarake] = -1;
+            }
+        }
+
+        List<int> rivit = new List<int>();
+        List<int> sarakkeet = new List<int>();
+
+        rivit.Add(pelaajaRivi);
+        sarakkeet.Add(pelaajaSarake);
+        etaisyys[pelaajaRivi, pelaajaSarake] = 0;
+
+        int kohta = 0;
+        while (kohta < rivit.Count)
+        {
+            int rivi = rivit[kohta];
+            int sarake = sarakkeet[kohta];
+            int seuraava = etaisyys[rivi, sarake] + 1;
+
+            LisaaEtaisyys(rivi - 1, sarake, seuraava, etaisyys, rivit, sarakkeet);
+            LisaaEtaisyys(rivi + 1, sarake, seuraava, etaisyys, rivit, sarakkeet);
+            LisaaEtaisyys(rivi, sarake - 1, seuraava, etaisyys, rivit, sarakkeet);
+            LisaaEtaisyys(rivi, sarake + 1, seuraava, etaisyys, rivit, sarakkeet);
+
+            kohta++;
+        }
+
+        return etaisyys;
+    }
+
+
+    /// <summary>
+    /// Lisää ruudun jonoon, jos sinne voi mennä.
+    /// </summary>
+    /// <param name="rivi">Ruudun rivi.</param>
+    /// <param name="sarake">Ruudun sarake.</param>
+    /// <param name="matka">Matka pelaajasta.</param>
+    /// <param name="etaisyys">Etäisyystaulukko.</param>
+    /// <param name="rivit">Jonon rivit.</param>
+    /// <param name="sarakkeet">Jonon sarakkeet.</param>
+    private void LisaaEtaisyys(int rivi, int sarake, int matka, int[,] etaisyys, List<int> rivit, List<int> sarakkeet)
+    {
+        if (OnkoSeina(rivi, sarake))
+        {
+            return;
+        }
+
+        if (etaisyys[rivi, sarake] >= 0)
+        {
+            return;
+        }
+
+        etaisyys[rivi, sarake] = matka;
+        rivit.Add(rivi);
+        sarakkeet.Add(sarake);
+    }
+
+
+    /// <summary>
     /// Liikuttaa pelaajaa yhden ruudun, jos edessä ei ole seinää.
     /// </summary>
     /// <param name="suunta">Liikkumissuunta.</param>
     private void LiikutaPelaajaa(Vector suunta)
     {
+        if (peliPaattynyt)
+        {
+            return;
+        }
+
         int uusiRivi = pelaajaRivi - (int)suunta.Y;
         int uusiSarake = pelaajaSarake + (int)suunta.X;
 
@@ -397,6 +612,12 @@ public class Sokkelo : Game
         pelaajaRivi = uusiRivi;
         pelaajaSarake = uusiSarake;
         pelaaja.Position = RuudunSijainti(pelaajaRivi, pelaajaSarake);
+
+        TarkistaVarjo();
+        if (peliPaattynyt)
+        {
+            return;
+        }
 
         KeraaAvaimet();
         AvaaUloskaynti();
