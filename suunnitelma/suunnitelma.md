@@ -29,7 +29,8 @@ Pelin tavoitteet:
 - väistä varjoa
 - avaa uloskäynti
 
-Peli päättyy voittoon, kun kaikki avaimet on kerätty ja pelaaja pääsee ulos.
+Pelissä on kaksi tasoa. Peli päättyy voittoon, kun pelaaja kerää kaikki avaimet
+ja pääsee ulos toisesta tasosta.
 Pelaajalla on yksi elämä. Pelaaja häviää, jos varjo osuu häneen tai aika loppuu.
 
 ## Hahmotelma pelistä
@@ -43,8 +44,8 @@ Pelaajalla on yksi elämä. Pelaaja häviää, jos varjo osuu häneen tai aika l
 3. Varjo liikkuu sokkelossa ja yrittää osua pelaajaan.
 4. Kun kaikki avaimet on kerätty, uloskäynti avautuu.
 5. Pelaaja menee uloskäynnille, ja taso päättyy.
-6. Seuraava taso on isompi ja varjo liikkuu nopeammin.
-7. Kolmannen tason jälkeen peli päättyy.
+6. Toinen taso on isompi ja varjo liikkuu nopeammin.
+7. Kun pelaaja pääsee ulos toisesta tasosta, hän voittaa pelin.
 
 ## Pelin oliot
 
@@ -75,7 +76,7 @@ Viikko 3:
 - lisään varjon liikkumisen
 - tarkistan, osuuko varjo pelaajaan, ja lopetan pelin, jos se osuu
 - lisään ajastimen
-- teen toisen ja kolmannen tason
+- teen toisen tason
 
 Viikko 4:
 
