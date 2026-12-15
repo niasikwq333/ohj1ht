@@ -5,7 +5,7 @@ using Jypeli.Controls;
 using Jypeli.Widgets;
 
 /// @author Jegor Zadorozhnyi
-/// @version 10.12.2026
+/// @version 13.12.2026
 /// <summary>
 /// Sokkelon salaisuus -peli. Pelaaja kerää avaimia ja pyrkii uloskäyntiin.
 /// </summary>
@@ -57,6 +57,11 @@ public class Sokkelo : Game
     private const double VarjonNopeus = 0.8;
 
     /// <summary>
+    /// Varjon liikkumisväli toisella tasolla sekunteina.
+    /// </summary>
+    private const double ToisenTasonVarjonNopeus = 0.6;
+
+    /// <summary>
     /// Seinän merkki kartassa.
     /// </summary>
     private const char SeinaMerkki = '#';
@@ -82,7 +87,7 @@ public class Sokkelo : Game
     private const char VarjoMerkki = 'V';
 
     /// <summary>
-    /// Pelin kartta riveinä.
+    /// Ensimmäisen tason kartta riveinä.
     /// </summary>
     private static readonly string[] KarttaRivit =
     {
@@ -98,6 +103,31 @@ public class Sokkelo : Game
         "#.......#.X...#",
         "###############"
     };
+
+    /// <summary>
+    /// Toisen tason kartta riveinä.
+    /// </summary>
+    private static readonly string[] ToinenKarttaRivit =
+    {
+        "###################",
+        "#P....#.....#....K#",
+        "#.###.#.###.#.###.#",
+        "#...#...#...#.....#",
+        "###.#####.#######.#",
+        "#...#...#.....#...#",
+        "#.###.#.#####.#.#.#",
+        "#.....#...K...#.#.#",
+        "#.#######.#####.#.#",
+        "#...#.....#.....#.#",
+        "#.#.#.#####.###.#.#",
+        "#K#.........#X..#V#",
+        "###################"
+    };
+
+    /// <summary>
+    /// Nykyisen tason numero.
+    /// </summary>
+    private int taso;
 
     /// <summary>
     /// Kartta kaksiulotteisena taulukkona.
@@ -170,6 +200,7 @@ public class Sokkelo : Game
     /// </summary>
     public override void Begin()
     {
+        taso = 1;
         AloitaTaso();
     }
 
@@ -186,7 +217,13 @@ public class Sokkelo : Game
             varjoAjastin.Stop();
         }
 
-        kartta = LueKartta();
+        string[] karttaRivit = KarttaRivit;
+        if (taso == 2)
+        {
+            karttaRivit = ToinenKarttaRivit;
+        }
+
+        kartta = LueKartta(karttaRivit);
         avaimet = new List<GameObject>();
         uloskayntiAuki = false;
         peliPaattynyt = false;
@@ -197,29 +234,35 @@ public class Sokkelo : Game
         LuoPelaaja();
         LuoVarjo();
         RekisteroiOhjaimet();
+        Camera.ZoomToAllObjects();
 
         varjoAjastin = new Timer();
         varjoAjastin.Interval = VarjonNopeus;
+        if (taso == 2)
+        {
+            varjoAjastin.Interval = ToisenTasonVarjonNopeus;
+        }
         varjoAjastin.Timeout += LiikutaVarjoa;
         varjoAjastin.Start();
 
-        MessageDisplay.Add("Kerää " + AvaintenMaara + " avainta ja mene uloskäyntiin!");
+        MessageDisplay.Add("Taso " + taso + ": Kerää " + AvaintenMaara + " avainta ja mene uloskäyntiin!");
     }
 
 
     /// <summary>
     /// Lukee kartan kaksiulotteiseen taulukkoon.
     /// </summary>
+    /// <param name="karttaRivit">Valitun tason karttarivit.</param>
     /// <returns>Kartta taulukkona.</returns>
-    private char[,] LueKartta()
+    private char[,] LueKartta(string[] karttaRivit)
     {
-        char[,] tulos = new char[KarttaRivit.Length, KarttaRivit[0].Length];
+        char[,] tulos = new char[karttaRivit.Length, karttaRivit[0].Length];
 
-        for (int rivi = 0; rivi < KarttaRivit.Length; rivi++)
+        for (int rivi = 0; rivi < karttaRivit.Length; rivi++)
         {
             for (int sarake = 0; sarake < tulos.GetLength(1); sarake++)
             {
-                tulos[rivi, sarake] = KarttaRivit[rivi][sarake];
+                tulos[rivi, sarake] = karttaRivit[rivi][sarake];
             }
         }
 
@@ -313,10 +356,10 @@ public class Sokkelo : Game
         ulosNaytto = new Label();
         ulosNaytto.Text = "Kiinni";
         ulosNaytto.Position = new Vector(
-            sijainti.X - UloskaynninKoko / 2.0,
+            sijainti.X,
             sijainti.Y - UloskaynninKoko);
         ulosNaytto.TextColor = Color.White;
-        Add(ulosNaytto);
+        Add(ulosNaytto, 1);
     }
 
 
@@ -440,7 +483,7 @@ public class Sokkelo : Game
 
 
     /// <summary>
-    /// Lopettaa tason, jos pelaaja pääsee avoimeen uloskäyntiin.
+    /// Vaihtaa tasoa tai päättää pelin, kun pelaaja pääsee ulos.
     /// </summary>
     private void TarkistaUloskaynti()
     {
@@ -451,8 +494,20 @@ public class Sokkelo : Game
 
         if (Vector.Distance(pelaaja.Position, uloskaynti.Position) < RuudunKoko / 2.0)
         {
-            MessageDisplay.Add("Taso läpäisty!");
-            AloitaTaso();
+            if (taso == 1)
+            {
+                taso = 2;
+                AloitaTaso();
+                return;
+            }
+
+            varjoAjastin.Stop();
+            peliPaattynyt = true;
+
+            Label voittoNaytto = new Label("Voitit!");
+            voittoNaytto.TextColor = Color.White;
+            voittoNaytto.Color = Color.Black;
+            Add(voittoNaytto);
         }
     }
 
@@ -632,7 +687,22 @@ public class Sokkelo : Game
     {
         Keyboard.ListenArrows(ButtonState.Pressed, LiikutaPelaajaa, "Liiku nuolinäppäimillä");
         Keyboard.ListenWSAD(ButtonState.Pressed, LiikutaPelaajaa, "Liiku WASD-näppäimillä");
-        Keyboard.Listen(Key.Escape, ButtonState.Pressed, ConfirmExit, "Lopeta peli");
-        PhoneBackButton.Listen(ConfirmExit, "Lopeta peli");
+        Keyboard.Listen(Key.Escape, ButtonState.Pressed, KysyLopetus, "Lopeta peli");
+        PhoneBackButton.Listen(KysyLopetus, "Lopeta peli");
+    }
+
+
+    /// <summary>
+    /// Kysyy suomeksi, haluaako pelaaja lopettaa pelin.
+    /// </summary>
+    private void KysyLopetus()
+    {
+        YesNoWindow kysymys = new YesNoWindow("Haluatko lopettaa pelin?", "Kyllä", "Ei");
+        kysymys.IsModal = true;
+        kysymys.DefaultCancel = 1;
+        kysymys.Yes += Exit;
+        kysymys.Closed += ikkuna => IsPaused = false;
+        IsPaused = true;
+        Add(kysymys);
     }
 }
